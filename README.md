@@ -105,12 +105,6 @@ Siparişler işlendiğinde `output/` (veya `GODEPO_OUTPUT_DIR`) altında şu dos
 - `summary_report.json`: Tamamlanan, başarısız ve zaman aşımına uğrayan sipariş sayıları, toplam ve kategori bazında ciro, hata nedenleri ve sipariş detayları
 - `orders.log`: İşlenen her sipariş için zaman damgalı tek satır kayıt
 
-## Kalite Kontrolleri
-
-```powershell
-gofmt -l .
-go vet ./...
-```
 
 ## Kaynaklar
 
