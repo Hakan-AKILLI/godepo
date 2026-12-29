@@ -1,0 +1,16 @@
+[
+  { "id": "P001", "name": "Laptop Pro 14", "category": "Elektronik", "price": 24000.00, "stock": 4 },
+  { "id": "P002", "name": "Kablosuz Kulaklık", "category": "Elektronik", "price": 1500.00, "stock": 15 },
+  { "id": "P003", "name": "Mekanik Klavye", "category": "Elektronik", "price": 2200.00, "stock": 8 },
+  { "id": "P004", "name": "27 inç Monitör", "category": "Elektronik", "price": 6800.00, "stock": 3 },
+  { "id": "P005", "name": "USB-C Hub", "category": "Elektronik", "price": 750.00, "stock": 20 },
+  { "id": "P006", "name": "Go Programlama Dili", "category": "Kitap", "price": 420.00, "stock": 18 },
+  { "id": "P007", "name": "Temiz Kod", "category": "Kitap", "price": 350.00, "stock": 12 },
+  { "id": "P008", "name": "Dağıtık Sistemler", "category": "Kitap", "price": 520.00, "stock": 4 },
+  { "id": "P009", "name": "Algoritmalara Giriş", "category": "Kitap", "price": 600.00, "stock": 10 },
+  { "id": "P010", "name": "Pamuklu Tişört", "category": "Giyim", "price": 320.00, "stock": 30 },
+  { "id": "P011", "name": "Kapüşonlu Sweatshirt", "category": "Giyim", "price": 980.00, "stock": 14 },
+  { "id": "P012", "name": "Su Geçirmez Ceket", "category": "Giyim", "price": 2100.00, "stock": 2 },
+  { "id": "P013", "name": "Seramik Kahve Kupası", "category": "Ev & Yaşam", "price": 180.00, "stock": 25 },
+  { "id": "P014", "name": "LED Masa Lambası", "category": "Ev & Yaşam", "price": 640.00, "stock": 7 }
+]
