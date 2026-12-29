@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/signal"
 	"syscall"
@@ -17,13 +19,13 @@ import (
 
 func main() {
 	if err := run(); err != nil {
-		// Stderr write errors cannot be recovered during process exit.
-		_, _ = fmt.Fprintf(os.Stderr, "Hata: %v\n", err)
+		errLog := log.New(os.Stderr, "", 0)
+		errLog.Printf("Hata: %v", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run() (retErr error) {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -50,8 +52,7 @@ func run() error {
 	}
 	defer func() {
 		if closeErr := logger.Close(); closeErr != nil {
-			// Stderr write errors cannot be recovered while closing resources on exit.
-			_, _ = fmt.Fprintf(os.Stderr, "Uyarı: %v\n", closeErr)
+			retErr = errors.Join(retErr, closeErr)
 		}
 	}()
 

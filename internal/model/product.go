@@ -1,6 +1,5 @@
 package model
 
-// Product represents an item in the store inventory (FR-1).
 type Product struct {
 	ID       string  `json:"id"`
 	Name     string  `json:"name"`
@@ -9,7 +8,6 @@ type Product struct {
 	Stock    int     `json:"stock"`
 }
 
-// CategorySummary aggregates inventory metrics for a single category (FR-3).
 type CategorySummary struct {
 	Category     string  `json:"category"`
 	ProductCount int     `json:"product_count"`

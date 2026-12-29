@@ -1,5 +1,3 @@
-// Package processor validates and concurrently processes customer orders
-// using worker goroutines, buffered channels, timeouts, and panic recovery.
 package processor
 
 import (
@@ -10,7 +8,6 @@ import (
 	"godepo/internal/payment"
 )
 
-// ValidateOrder checks all business rules for an order before stock reservation (FR-6, FR-7).
 func ValidateOrder(order model.Order, store inventory.Store, resolver payment.Resolver) (payment.Payer, error) {
 	if len(order.Items) == 0 {
 		return nil, model.ErrEmptyOrder

@@ -14,7 +14,6 @@ import (
 	"godepo/internal/storage"
 )
 
-// Engine executes orders concurrently using interfaces only (FR-8, FR-11..FR-15).
 type Engine struct {
 	store     inventory.Store
 	resolver  payment.Resolver
@@ -24,7 +23,6 @@ type Engine struct {
 	timeout   time.Duration
 }
 
-// NewEngine creates a new order processing Engine.
 func NewEngine(
 	store inventory.Store,
 	resolver payment.Resolver,
@@ -43,10 +41,6 @@ func NewEngine(
 	}
 }
 
-// ProcessOrders dispatches orders through a buffered channel to N workers and
-// collects all results into a SummaryReport (FR-11, FR-14, FR-17, FR-18).
-// When sigCtx is cancelled (e.g. Ctrl+C), new orders stop being enqueued while
-// in-flight orders finish normally.
 func (e *Engine) ProcessOrders(sigCtx context.Context, orders []model.Order) (model.SummaryReport, error) {
 	jobs := make(chan model.Order, e.queueSize)
 	results := make(chan model.OrderResult, e.queueSize)
@@ -168,8 +162,6 @@ func (e *Engine) processSingle(order model.Order) (res model.OrderResult) {
 	}
 	reserved = true
 
-	// Per-order timeout context is independent from sigCtx so in-flight orders
-	// complete gracefully on Ctrl+C (FR-14) while still enforcing FR-13.
 	ctx, cancel := context.WithTimeout(context.Background(), e.timeout)
 	defer cancel()
 

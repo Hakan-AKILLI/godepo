@@ -1,5 +1,3 @@
-// Package inventory provides a concurrency-safe store interface and
-// in-memory implementation for products and stock reservation (FR-1..FR-4, FR-12).
 package inventory
 
 import (
@@ -10,7 +8,6 @@ import (
 	"godepo/internal/model"
 )
 
-// Store defines the operations required by the CLI and order processor.
 type Store interface {
 	Load(products []model.Product) error
 	Product(id string) (model.Product, bool)
@@ -22,20 +19,17 @@ type Store interface {
 	Snapshot() []model.Product
 }
 
-// MemoryStore is a mutex-protected in-memory implementation of Store.
 type MemoryStore struct {
 	mu       sync.RWMutex
 	products map[string]*model.Product
 }
 
-// NewMemoryStore creates an empty MemoryStore.
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
 		products: make(map[string]*model.Product),
 	}
 }
 
-// Load replaces the current inventory with the provided product slice.
 func (s *MemoryStore) Load(products []model.Product) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -62,7 +56,6 @@ func (s *MemoryStore) Load(products []model.Product) error {
 	return nil
 }
 
-// Product returns a copy of the product with the given ID.
 func (s *MemoryStore) Product(id string) (model.Product, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -74,7 +67,6 @@ func (s *MemoryStore) Product(id string) (model.Product, bool) {
 	return *p, true
 }
 
-// ListSorted returns all products sorted by Category ascending, then Name ascending (FR-2).
 func (s *MemoryStore) ListSorted() []model.Product {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -82,7 +74,6 @@ func (s *MemoryStore) ListSorted() []model.Product {
 	return s.sortedCopyLocked()
 }
 
-// CategoryTotals computes the total stock value for each category (FR-3).
 func (s *MemoryStore) CategoryTotals() []model.CategorySummary {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -109,7 +100,6 @@ func (s *MemoryStore) CategoryTotals() []model.CategorySummary {
 	return result
 }
 
-// LowStock returns products whose stock is strictly below threshold (FR-4).
 func (s *MemoryStore) LowStock(threshold int) []model.Product {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -129,8 +119,6 @@ func (s *MemoryStore) LowStock(threshold int) []model.Product {
 	return result
 }
 
-// Reserve atomically validates availability and deducts stock for all items (FR-12).
-// If any item is missing or lacks stock, no stock is deducted.
 func (s *MemoryStore) Reserve(items []model.OrderItem) (map[string]model.Product, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -158,7 +146,6 @@ func (s *MemoryStore) Reserve(items []model.OrderItem) (map[string]model.Product
 	return reservedProducts, nil
 }
 
-// Release returns previously reserved stock back to inventory (FR-12).
 func (s *MemoryStore) Release(items []model.OrderItem) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -170,7 +157,6 @@ func (s *MemoryStore) Release(items []model.OrderItem) {
 	}
 }
 
-// Snapshot returns a sorted snapshot of the current inventory for reporting (FR-17).
 func (s *MemoryStore) Snapshot() []model.Product {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

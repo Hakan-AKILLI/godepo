@@ -1,4 +1,3 @@
-// Package cli provides the interactive numbered text menu for godepo (FR-19, FR-20).
 package cli
 
 import (
@@ -17,7 +16,6 @@ import (
 	"godepo/internal/storage"
 )
 
-// menuOptions uses a fixed-size array to define the numbered CLI menu (FR-19).
 var menuOptions = [5]string{
 	"Ürünleri Listele",
 	"Kategori Özeti",
@@ -26,16 +24,15 @@ var menuOptions = [5]string{
 	"Çıkış",
 }
 
-// App ties the interactive CLI menu to the store and order processing engine.
 type App struct {
-	cfg    config.Config
-	store  inventory.Store
-	engine *processor.Engine
-	in     io.Reader
-	out    io.Writer
+	cfg      config.Config
+	store    inventory.Store
+	engine   *processor.Engine
+	in       io.Reader
+	out      io.Writer
+	writeErr error
 }
 
-// NewApp creates a new CLI App instance.
 func NewApp(cfg config.Config, store inventory.Store, engine *processor.Engine, in io.Reader, out io.Writer) *App {
 	return &App{
 		cfg:    cfg,
@@ -46,26 +43,75 @@ func NewApp(cfg config.Config, store inventory.Store, engine *processor.Engine, 
 	}
 }
 
-// Run starts the menu loop until the user exits or sigCtx is cancelled.
+type inputEvent struct {
+	text string
+	err  error
+}
+
 func (a *App) Run(sigCtx context.Context) error {
-	scanner := bufio.NewScanner(a.in)
+	inputCh := make(chan inputEvent)
+	done := make(chan struct{})
+	defer close(done)
+
+	go func() {
+		defer close(inputCh)
+		scanner := bufio.NewScanner(a.in)
+		for scanner.Scan() {
+			select {
+			case inputCh <- inputEvent{text: scanner.Text()}:
+			case <-done:
+				return
+			case <-sigCtx.Done():
+				return
+			}
+		}
+		if err := scanner.Err(); err != nil {
+			select {
+			case inputCh <- inputEvent{err: err}:
+			case <-done:
+			case <-sigCtx.Done():
+			}
+		}
+	}()
 
 	for {
 		if sigCtx.Err() != nil {
 			a.printf("\nKapatma sinyali alındı. Güvenli şekilde çıkılıyor...\n")
+			if a.writeErr != nil {
+				return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
+			}
 			return nil
 		}
 
 		a.printMenu()
-		if !scanner.Scan() {
-			if err := scanner.Err(); err != nil {
-				return fmt.Errorf("girdi okunamadı: %w", err)
-			}
-			a.printf("\nGirdi sonlandı. Çıkılıyor...\n")
-			return nil
+		if a.writeErr != nil {
+			return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
 		}
 
-		choice := strings.TrimSpace(scanner.Text())
+		var ev inputEvent
+		var ok bool
+		select {
+		case <-sigCtx.Done():
+			a.printf("\nKapatma sinyali alındı. Güvenli şekilde çıkılıyor...\n")
+			if a.writeErr != nil {
+				return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
+			}
+			return nil
+		case ev, ok = <-inputCh:
+		}
+
+		if !ok {
+			a.printf("\nGirdi sonlandı. Çıkılıyor...\n")
+			if a.writeErr != nil {
+				return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
+			}
+			return nil
+		}
+		if ev.err != nil {
+			return fmt.Errorf("girdi okunamadı: %w", ev.err)
+		}
+
+		choice := strings.TrimSpace(ev.text)
 		switch choice {
 		case "1":
 			a.listProducts()
@@ -77,13 +123,22 @@ func (a *App) Run(sigCtx context.Context) error {
 			a.processOrders(sigCtx)
 			if sigCtx.Err() != nil {
 				a.printf("\nKapatma sinyali alındı. İşlemdeki siparişler tamamlandı ve rapor kaydedildi.\n")
+				if a.writeErr != nil {
+					return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
+				}
 				return nil
 			}
 		case "5":
 			a.printf("Godepo kapatılıyor. İyi günler!\n")
+			if a.writeErr != nil {
+				return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
+			}
 			return nil
 		default:
 			a.printf("Hata: Geçersiz seçim %q. Lütfen 1-%d arasında bir sayı girin.\n", choice, len(menuOptions))
+		}
+		if a.writeErr != nil {
+			return fmt.Errorf("çıktı yazılamadı: %w", a.writeErr)
 		}
 	}
 }
@@ -105,10 +160,15 @@ func (a *App) listProducts() {
 
 	a.printf("\n--- Ürün Listesi (Kategori -> Ad) ---\n")
 	tw := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-	a.fprintf(tw, "ID\tKATEGORİ\tAD\tFİYAT (TL)\tSTOK\n")
-	a.fprintf(tw, "--\t--------\t--\t----------\t----\n")
+	ew := &errWriter{w: tw}
+	ew.printf("ID\tKATEGORİ\tAD\tFİYAT (TL)\tSTOK\n")
+	ew.printf("--\t--------\t--\t----------\t----\n")
 	for _, p := range products {
-		a.fprintf(tw, "%s\t%s\t%s\t%.2f\t%d\n", p.ID, p.Category, p.Name, p.Price, p.Stock)
+		ew.printf("%s\t%s\t%s\t%.2f\t%d\n", p.ID, p.Category, p.Name, p.Price, p.Stock)
+	}
+	if ew.err != nil {
+		a.printf("Uyarı: Tablo çıktısı yazılamadı: %v\n", ew.err)
+		return
 	}
 	if err := tw.Flush(); err != nil {
 		a.printf("Uyarı: Tablo çıktısı yazılamadı: %v\n", err)
@@ -124,14 +184,19 @@ func (a *App) showCategorySummary() {
 
 	a.printf("\n--- Kategori Bazında Stok Değeri ---\n")
 	tw := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-	a.fprintf(tw, "KATEGORİ\tÜRÜN ÇEŞİDİ\tTOPLAM ADET\tTOPLAM DEĞER (TL)\n")
-	a.fprintf(tw, "--------\t-----------\t-----------\t-----------------\n")
+	ew := &errWriter{w: tw}
+	ew.printf("KATEGORİ\tÜRÜN ÇEŞİDİ\tTOPLAM ADET\tTOPLAM DEĞER (TL)\n")
+	ew.printf("--------\t-----------\t-----------\t-----------------\n")
 	var grandTotal float64
 	for _, s := range summaries {
-		a.fprintf(tw, "%s\t%d\t%d\t%.2f\n", s.Category, s.ProductCount, s.TotalUnits, s.TotalValue)
+		ew.printf("%s\t%d\t%d\t%.2f\n", s.Category, s.ProductCount, s.TotalUnits, s.TotalValue)
 		grandTotal += s.TotalValue
 	}
-	a.fprintf(tw, "\nTOPLAM\t\t\t%.2f\n", grandTotal)
+	ew.printf("\nTOPLAM\t\t\t%.2f\n", grandTotal)
+	if ew.err != nil {
+		a.printf("Uyarı: Tablo çıktısı yazılamadı: %v\n", ew.err)
+		return
+	}
 	if err := tw.Flush(); err != nil {
 		a.printf("Uyarı: Tablo çıktısı yazılamadı: %v\n", err)
 	}
@@ -146,10 +211,15 @@ func (a *App) showLowStock() {
 	}
 
 	tw := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-	a.fprintf(tw, "ID\tKATEGORİ\tAD\tSTOK\tFİYAT (TL)\n")
-	a.fprintf(tw, "--\t--------\t--\t----\t----------\n")
+	ew := &errWriter{w: tw}
+	ew.printf("ID\tKATEGORİ\tAD\tSTOK\tFİYAT (TL)\n")
+	ew.printf("--\t--------\t--\t----\t----------\n")
 	for _, p := range low {
-		a.fprintf(tw, "%s\t%s\t%s\t%d\t%.2f\n", p.ID, p.Category, p.Name, p.Stock, p.Price)
+		ew.printf("%s\t%s\t%s\t%d\t%.2f\n", p.ID, p.Category, p.Name, p.Stock, p.Price)
+	}
+	if ew.err != nil {
+		a.printf("Uyarı: Tablo çıktısı yazılamadı: %v\n", ew.err)
+		return
 	}
 	if err := tw.Flush(); err != nil {
 		a.printf("Uyarı: Tablo çıktısı yazılamadı: %v\n", err)
@@ -229,12 +299,25 @@ func (a *App) printReport(r model.SummaryReport) {
 	}
 }
 
-func (a *App) printf(format string, args ...any) {
-	// Stdout write errors are unrecoverable in an interactive terminal session.
-	_, _ = fmt.Fprintf(a.out, format, args...)
+type errWriter struct {
+	w   io.Writer
+	err error
 }
 
-func (a *App) fprintf(w io.Writer, format string, args ...any) {
-	// tabwriter reports buffered write errors via Flush(), which the caller handles.
-	_, _ = fmt.Fprintf(w, format, args...)
+func (e *errWriter) printf(format string, args ...any) {
+	if e.err != nil {
+		return
+	}
+	if _, err := fmt.Fprintf(e.w, format, args...); err != nil {
+		e.err = err
+	}
+}
+
+func (a *App) printf(format string, args ...any) {
+	if a.writeErr != nil {
+		return
+	}
+	if _, err := fmt.Fprintf(a.out, format, args...); err != nil {
+		a.writeErr = err
+	}
 }

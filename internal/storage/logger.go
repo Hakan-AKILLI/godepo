@@ -10,20 +10,17 @@ import (
 	"godepo/internal/model"
 )
 
-// OrderLogger records one timestamped line for every processed order (FR-18).
 type OrderLogger interface {
 	Log(res model.OrderResult) error
 	Close() error
 }
 
-// FileLogger appends timestamped order logs to a file in a thread-safe manner.
 type FileLogger struct {
 	mu   sync.Mutex
 	file *os.File
 	path string
 }
 
-// NewFileLogger opens (or creates) the log file, creating parent directories if needed.
 func NewFileLogger(path string) (*FileLogger, error) {
 	dir := filepath.Dir(path)
 	if dir != "." && dir != "" {
@@ -43,12 +40,10 @@ func NewFileLogger(path string) (*FileLogger, error) {
 	}, nil
 }
 
-// Path returns the filesystem path of the log file.
 func (l *FileLogger) Path() string {
 	return l.path
 }
 
-// Log appends a single timestamped line describing the order result (FR-18).
 func (l *FileLogger) Log(res model.OrderResult) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -68,7 +63,6 @@ func (l *FileLogger) Log(res model.OrderResult) error {
 	return nil
 }
 
-// Close flushes and closes the underlying log file handle.
 func (l *FileLogger) Close() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

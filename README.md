@@ -13,7 +13,7 @@ godepo/
 │       └── main.go               # Giriş noktası, bağımlılık enjeksiyonu ve sinyal yönetimi
 ├── internal/
 │   ├── config/
-│   │   └── config.go             # Ortam değişkeni yapılandırması (FR-16)
+│   │   └── config.go             # Ortam değişkeni yapılandırması
 │   ├── model/
 │   │   ├── errors.go             # Sentinel hatalar
 │   │   ├── order.go              # Sipariş, kalem, sonuç ve sabit boyutlu durum dizisi
@@ -27,13 +27,13 @@ godepo/
 │   │   ├── bank.go               # BankTransfer (BasePayer gömülü)
 │   │   └── wallet.go             # Wallet (BasePayer gömülü, mutex korumalı bakiye)
 │   ├── processor/
-│   │   ├── validator.go          # Sipariş doğrulama kuralları (FR-6, FR-7)
+│   │   ├── validator.go          # Sipariş doğrulama kuralları 
 │   │   └── engine.go             # Worker pool, timeout, panic/recover, graceful shutdown
 │   ├── storage/
-│   │   ├── json.go               # JSON okuma/yazma işlemleri (os + encoding/json)
+│   │   ├── json.go               # JSON okuma/yazma işlemleri 
 │   │   └── logger.go             # Zaman damgalı satır ekleyen dosya logger'ı
 │   └── cli/
-│       └── menu.go               # Numaralı metin menüsü (FR-19, FR-20)
+│       └── menu.go               # Numaralı metin menüsü 
 └── data/
     ├── products.json             # 14 örnek ürün
     └── orders.json               # Hatalı senaryolar dahil 28 örnek sipariş
@@ -55,7 +55,7 @@ go build -o godepo.exe ./cmd/godepo
 .\godepo.exe
 ```
 
-## Ortam Değişkenleri (FR-16)
+## Ortam Değişkenleri 
 
 | Değişken | Varsayılan | Açıklama |
 | --- | --- | --- |

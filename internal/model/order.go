@@ -2,10 +2,8 @@ package model
 
 import "time"
 
-// MaxOrderItems is the maximum number of distinct products allowed per order (FR-7).
 const MaxOrderItems = 10
 
-// OrderStatus represents the terminal outcome of processing an order.
 type OrderStatus string
 
 const (
@@ -14,20 +12,17 @@ const (
 	StatusTimedOut  OrderStatus = "timed_out"
 )
 
-// AllStatuses enumerates every valid order status using a fixed-size array.
 var AllStatuses = [3]OrderStatus{
 	StatusCompleted,
 	StatusFailed,
 	StatusTimedOut,
 }
 
-// OrderItem represents a product and requested quantity inside an order.
 type OrderItem struct {
 	ProductID string `json:"product_id"`
 	Quantity  int    `json:"quantity"`
 }
 
-// Order represents a customer order loaded from JSON (FR-5).
 type Order struct {
 	ID              string      `json:"id"`
 	Customer        string      `json:"customer"`
@@ -37,7 +32,6 @@ type Order struct {
 	SimulatePanic   bool        `json:"simulate_panic,omitempty"`
 }
 
-// OrderResult captures the outcome of processing a single order.
 type OrderResult struct {
 	OrderID         string             `json:"order_id"`
 	Customer        string             `json:"customer"`

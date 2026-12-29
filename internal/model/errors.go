@@ -1,9 +1,7 @@
-// Package model defines domain data types and sentinel errors for godepo.
 package model
 
 import "errors"
 
-// Sentinel errors used across packages for consistent error handling.
 var (
 	ErrProductNotFound      = errors.New("ürün bulunamadı")
 	ErrInsufficientStock    = errors.New("yetersiz stok")

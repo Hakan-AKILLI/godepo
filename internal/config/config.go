@@ -1,5 +1,3 @@
-// Package config loads runtime configuration from environment variables
-// with sensible defaults (FR-16).
 package config
 
 import (
@@ -22,7 +20,6 @@ const (
 	defaultWalletBalance     = 5000.0
 )
 
-// Config holds all configurable parameters for godepo.
 type Config struct {
 	Workers           int
 	QueueSize         int
@@ -35,7 +32,6 @@ type Config struct {
 	WalletBalance     float64
 }
 
-// Load reads environment variables and returns a validated Config.
 func Load() (Config, error) {
 	workers, err := getPositiveIntEnv("GODEPO_WORKERS", defaultWorkers, false)
 	if err != nil {

@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// SummaryReport summarizes an order processing batch (FR-17).
 type SummaryReport struct {
 	GeneratedAt     time.Time          `json:"generated_at"`
 	TotalOrders     int                `json:"total_orders"`
